@@ -94,7 +94,7 @@ function menu(){
  if(holder.querySelector('#scc-extension-open'))return;
  const item=document.createElement('div');item.id='scc-extension-open';item.className='list-group-item flex-container flexGap5 interactable';item.tabIndex=0;item.setAttribute('role','button');
  item.innerHTML='<div class="fa-fw fa-regular fa-calendar-days extensionsMenuExtensionButton"></div><span>聊天日历</span>';
- item.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const b=(t,c,y)=>{const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;top:'+y+'px;left:10px;right:10px;z-index:2147483647;color:#fff;padding:14px;background:'+c;document.body.append(d);setTimeout(()=>d.remove(),60000)};b('点击收到了','#2a6fdb',60);try{open();const r=document.getElementById('scc-root');b('open执行完，面板尺寸：'+(r?r.offsetWidth+'x'+r.offsetHeight:'找不到面板'),'#1f8f3a',130);}catch(err){b('出错：'+err.message,'#c0392b',130);}});
+ item.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();try{open();}catch(error){console.error('[ChatCalendar] Open failed',error);alert('聊天日历打开失败：'+error.message);}});
  item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
  holder.appendChild(item);
 }
