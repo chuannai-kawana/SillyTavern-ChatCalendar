@@ -1,1 +1,1 @@
-alert('bootstrap 已加载');
+setTimeout(()=>{const d=document.createElement('div');d.textContent='日历测试：我是红色大条，看到我就说明文件被读到了';d.style.cssText='position:fixed;top:60px;left:10px;right:10px;z-index:2147483647;background:red;color:white;padding:20px;font-size:18px';document.body.append(d);},3000);
