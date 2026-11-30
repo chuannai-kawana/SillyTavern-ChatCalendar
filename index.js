@@ -61,7 +61,10 @@ function root(){let el=document.getElementById('scc-root');if(el)return el;el=do
  el.addEventListener('change',e=>{if(e.target.id==='scc-role'){state.filter=e.target.value;render()}});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.classList.contains('scc-hidden'))close()});
  return el;}
+let lastCalendarLaunch=0;
 function launchCalendar(event){
+ if(Date.now()-lastCalendarLaunch<450){event?.preventDefault();return;}
+ lastCalendarLaunch=Date.now();
  if(event){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();}
  console.info('[ChatCalendar] Menu click received; opening panel');
  // SillyTavern closes the quick-action menu on click. Open after the menu
@@ -87,6 +90,9 @@ function menu(){
  if(!a){
    a=document.createElement('a');a.id='scc-open';a.title='打开聊天日历';
    a.innerHTML='<i class="fa-lg fa-regular fa-calendar-days"></i><span>聊天日历</span>';
+   a.setAttribute('role','button');a.setAttribute('tabindex','0');
+   a.addEventListener('click',launchCalendar);
+   a.addEventListener('touchend',launchCalendar,{passive:false});
    const after=m.querySelector('#option_regenerate');
    if(after)after.insertAdjacentElement('afterend',a);else m.append(a);
  }
@@ -96,7 +102,19 @@ function menu(){
 function installMenuClickHandler(){
  if(window.__scc_click_handler_installed)return;
  window.__scc_click_handler_installed=true;
+ // Diagnostic and alternative access when mobile plugin menus swallow clicks.
+ window.sakuChatCalendarOpen=()=>open();
+ window.sakuChatCalendarDiagnostics=()=>({
+   menu:!!document.getElementById('scc-open'),
+   root:!!document.getElementById('scc-root'),
+   visible:!document.getElementById('scc-root')?.classList.contains('scc-hidden'),
+   version:'1.0.3'
+ });
  document.addEventListener('click',e=>{
+   const target=e.target instanceof Element?e.target.closest('#scc-open'):null;
+   if(target)launchCalendar(e);
+ },true);
+ document.addEventListener('pointerup',e=>{
    const target=e.target instanceof Element?e.target.closest('#scc-open'):null;
    if(target)launchCalendar(e);
  },true);
