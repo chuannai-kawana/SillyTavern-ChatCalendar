@@ -1,5 +1,5 @@
-/* Chat Calendar diagnostic bootstrap v1.0.5. Remove after resolving load issue. */
-const VERSION='1.0.5';
+/* Chat Calendar diagnostic bootstrap v1.0.7. Remove after resolving load issue. */
+const VERSION='1.0.7';
 const STATUS_ID='scc-load-status';
 function showStatus(message, color='#3b7796') {
   let status=document.getElementById(STATUS_ID);
@@ -34,7 +34,7 @@ function showStatus(message, color='#3b7796') {
 async function boot(){
   showStatus('引导脚本运行正常，正在加载主模块');
   try{
-    await import('./index.js?v=1.0.5');
+    await import('./index.js?v=1.0.7');
     showStatus('主模块已执行，点击“打开日历”测试');
     if(location.hash==='#chat-calendar-debug') window.sakuChatCalendarOpen?.();
   }catch(error){
@@ -42,5 +42,4 @@ async function boot(){
     showStatus('加载失败：'+String(error?.message||error),'#bd584f');
   }
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
-else boot();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
