@@ -63,10 +63,25 @@ function root(){let el=document.getElementById('scc-root');if(el)return el;el=do
  return el;}
 function menu(){if(document.getElementById('scc-open'))return;const m=document.querySelector('#options .options-content')||document.getElementById('options');if(!m)return;
  const a=document.createElement('a');a.id='scc-open';a.title='打开聊天日历';a.innerHTML='<i class="fa-lg fa-regular fa-calendar-days"></i><span>聊天日历</span>';
- a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const o=document.getElementById('options');if(o)o.style.display='none';open()});
+ a.addEventListener('click',e=>{
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ try{open();}catch(error){console.error('[ChatCalendar] Open failure',error);alert('聊天日历打开失败：'+error.message);}
+ const o=document.getElementById('options');if(o)o.style.display='none';
+});
  const after=m.querySelector('#option_regenerate');if(after)after.insertAdjacentElement('afterend',a);else m.append(a);}
-function open(){root();capture();state.opened=true;document.getElementById('scc-root').classList.remove('scc-hidden');render()}
-function close(){document.getElementById('scc-root')?.classList.add('scc-hidden')}
+function open(){
+ const panel=root();
+ // Show the dialog BEFORE any optional statistics/indexing operation.
+ // An unexpected old chat format must never prevent opening the UI.
+ panel.classList.remove('scc-hidden');
+ panel.style.setProperty('display','flex','important');
+ panel.style.setProperty('z-index','2147483000','important');
+ panel.querySelector('#scc-content').innerHTML='<p class="scc-empty" style="padding:18px">正在载入聊天日历…</p>';
+ state.opened=true;
+ try{render()}catch(e){console.error('[ChatCalendar] Failed to render calendar:',e);panel.querySelector('#scc-content').textContent='日历显示出错：'+e.message;}
+ try{capture()}catch(e){console.error('[ChatCalendar] Failed to index current chat:',e);state.progress='当前聊天统计暂不可用：'+e.message;}
+}
+function close(){const panel=document.getElementById('scc-root');if(panel){panel.classList.add('scc-hidden');panel.style.removeProperty('display');}}
 async function go(key,index){const d=state.sessions[key];if(!d)return;try{const c=context();
  if(d.type==='char'){const i=c.characters.findIndex(x=>x?.avatar===d.owner);if(i<0)throw Error('找不到该角色');if(String(c.characterId)!==String(i))await c.selectCharacterById(i);await context().openCharacterChat(d.file);}
  else {const g=c.groups.find(x=>String(x.id)===String(d.owner));if(!g)throw Error('找不到该群聊');await c.openGroupChat(g.id,d.file)}
