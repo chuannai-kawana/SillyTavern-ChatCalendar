@@ -98,7 +98,14 @@ function root(){let el=document.getElementById('scc-root');if(el)return el;el=do
  el.addEventListener('click',async e=>{const b=e.target.closest('[data-scc-action]');if(!b)return;const a=b.dataset.sccAction;
  if(a==='close'){close();return}if(a==='prev'||a==='next')state.month=new Date(state.month.getFullYear(),state.month.getMonth()+(a==='next'?1:-1),1);
  else if(a==='today'){const d=new Date();state.month=new Date(d.getFullYear(),d.getMonth(),1);state.day=dayKey(d)}
- else if(a==='day')state.day=b.dataset.day;else if(a==='tab')state.tab=b.dataset.tab;
+ else if(a==='day'){
+  const selected=b.getAttribute('data-day');
+  if(/^\d{4}-\d{2}-\d{2}$/.test(selected||'')){
+    state.day=selected;
+    state.tab='summary';
+    state.progress='已切换至 '+selected+'；数据仅来自已扫描的聊天记录。';
+  }
+ }else if(a==='tab')state.tab=b.dataset.tab;
  else if(a==='scan')void scan();else if(a==='cancel')state.cancel=true;
  else if(a==='clear'){if(confirm('只清除聊天日历统计缓存？不会删除任何酒馆聊天记录。')){state.sessions={};persist();state.progress='已清除统计索引';}}
  else if(a==='open'){await go(b.dataset.key,Number(b.dataset.index));return}
@@ -187,7 +194,19 @@ function render(){const el=document.getElementById('scc-root');if(!el||el.classL
  const dates=Array.from({length:cells},(_,i)=>{const day=i-start+1;if(day<1||day>length)return '<div class="scc-blank"></div>';const key=y+'-'+pad(m+1)+'-'+pad(day),dot=rowsFor(key).length>0;
  return '<button class="scc-day '+(state.day===key?'scc-selected':'')+'" data-scc-action="day" data-day="'+key+'" aria-label="'+key+'"><span>'+day+'</span><i class="'+(dot?'scc-dot':'')+'"></i></button>'}).join('');
  const rows=rowsFor(state.day).sort((a,b)=>b.last-a.last),t=totals(rows);
- const summary=rows.length?'<div class="scc-stats"><article><span>当天楼层</span><strong>'+t.floors.toLocaleString()+'</strong></article><article><span>用户发送轮次</span><strong>'+t.turns.toLocaleString()+'</strong></article><article><span>'+(t.estimated?'估算 Token':'记录 Token')+'</span><strong>'+t.tokens.toLocaleString()+'</strong></article><article><span>最晚消息</span><strong>'+clock(t.last)+'</strong></article></div><div class="scc-subtitle">聊得最多的角色 <small>按楼层排序</small></div><div class="scc-ranks">'+t.people.map((p,i)=>'<div class="scc-rank"><div><span>'+(i+1)+'. '+escapeHTML(p.role)+'</span><small>'+p.floors+' 楼 · '+p.messages+' 条</small></div><div class="scc-bar"><i style="width:'+(t.floors?100*p.floors/t.floors:0)+'%"></i></div></div>').join('')+'</div><p class="scc-note">统计双方共 '+t.messages+' 条消息（含 '+t.turns+' 条用户消息），涉及 '+t.people.length+' 位角色；最早 '+clock(t.first)+'，最晚 '+clock(t.last)+'。Token '+(t.estimated?'包含正文估算值':'来自消息已有计数')+'，不是 API 实际费用。</p>':'<p class="scc-empty">这一天没有已索引的聊天记录。</p>';
+ console.debug('[ChatCalendar] selected-day summary', {date:state.day,rows:rows.length,floors:t.floors,turns:t.turns});
+ const count=Object.values(state.sessions).filter(x=>x.days?.[state.day]).length;
+ const summary='<div class="scc-stats">'+
+  '<article><span>当日楼层</span><strong>'+t.floors.toLocaleString()+'</strong></article>'+
+  '<article><span>用户发送轮次</span><strong>'+t.turns.toLocaleString()+'</strong></article>'+
+  '<article><span>'+(t.estimated?'估算 Token':'记录 Token')+'</span><strong>'+t.tokens.toLocaleString()+'</strong></article>'+
+  '<article><span>最晚消息</span><strong>'+clock(t.last)+'</strong></article>'+
+  '</div>'+
+  (rows.length?'<div class="scc-subtitle">聊得最多的角色 <small>按楼层排序</small></div><div class="scc-ranks">'+
+   t.people.map((p,i)=>'<div class="scc-rank"><div><span>'+(i+1)+'. '+escapeHTML(p.role)+'</span><small>'+p.floors+' 楼 · '+p.messages+' 条</small></div><div class="scc-bar"><i style="width:'+(t.floors?100*p.floors/t.floors:0)+'%"></i></div></div>').join('')+
+   '</div><p class="scc-note">统计双方共 '+t.messages+' 条消息（含 '+t.turns+' 条用户消息），涉及 '+t.people.length+' 位角色；最早 '+clock(t.first)+'，最晚 '+clock(t.last)+'。Token '+(t.estimated?'包含正文估算值':'来自消息已有计数')+'，不是 API 实际费用。</p>'
+   :'<p class="scc-empty">当前筛选条件下，'+escapeHTML(state.day)+' 尚无已索引的消息。若这天确实聊过，请点击下方“扫描历史”，结束后再查看。</p>')+
+  '<p class="scc-note">所选日期：'+escapeHTML(state.day)+' · 该日已索引会话 '+count+' 个 · 缓存会话总数 '+Object.keys(state.sessions).length+' 个</p>';
  const chats=rows.length?rows.map(r=>'<button class="scc-chat" data-scc-action="open" data-key="'+escapeHTML(r.session.key)+'" data-index="'+r.index+'"><div><strong>'+escapeHTML(r.session.role)+'</strong><small>'+escapeHTML(r.session.file)+' · '+r.floors+' 楼 · '+r.messages+' 条 · '+clock(r.first)+'–'+clock(r.last)+'</small></div><span>›</span></button>').join(''):'<p class="scc-empty">没有已索引的聊天记录。</p>';
  el.querySelector('#scc-content').innerHTML='<div class="scc-toolbar"><div class="scc-month"><button data-scc-action="prev">‹</button><strong>'+y+' 年 '+(m+1)+' 月</strong><button data-scc-action="next">›</button></div><button class="scc-link" data-scc-action="today">今天</button></div><div class="scc-filter"><label for="scc-role">角色筛选</label><select id="scc-role">'+options+'</select></div><div class="scc-week">'+['日','一','二','三','四','五','六'].map(w=>'<span>'+w+'</span>').join('')+'</div><div class="scc-calendar">'+dates+'</div><div class="scc-legend"><i></i> 有聊天的日期</div><section class="scc-details"><div class="scc-section-title"><strong>'+escapeHTML(state.day)+' · 每日小结</strong></div><div class="scc-tabs"><button data-scc-action="tab" data-tab="summary" class="'+(state.tab==='summary'?'active':'')+'">每日小结</button><button data-scc-action="tab" data-tab="chats" class="'+(state.tab==='chats'?'active':'')+'">聊天记录 ('+rows.length+')</button></div>'+(state.tab==='summary'?summary:chats)+'</section><footer class="scc-footer"><div class="scc-status" aria-live="polite">'+escapeHTML(state.progress||'首次使用或更新统计规则后，请点击“扫描历史”重新建立索引。')+'</div><div class="scc-actions"><button data-scc-action="'+(state.scanning?'cancel':'scan')+'">'+(state.scanning?'停止扫描':'↻ 扫描历史')+'</button><button class="scc-minor" data-scc-action="clear">清除索引</button></div></footer>';
  const sel=el.querySelector('#scc-role');sel.value=state.filter;}
