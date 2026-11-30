@@ -107,11 +107,24 @@ function open(){
  if(panel.parentNode!==document.body)document.body.appendChild(panel);
  panel.style.setProperty('position','fixed','important');
  panel.style.setProperty('inset','0','important');
+ // Some mobile themes collapse fixed overlays to zero height.
+ // Set an explicit viewport height instead of relying on top/bottom auto sizing.
+ panel.style.setProperty('top','0','important');
+ panel.style.setProperty('bottom','auto','important');
+ panel.style.setProperty('width','100vw','important');
+ panel.style.setProperty('height','100vh','important');
+ if(window.visualViewport?.height)panel.style.setProperty('height',window.visualViewport.height+'px','important');
+ panel.style.setProperty('min-height','260px','important');
  panel.style.setProperty('visibility','visible','important');
  panel.style.setProperty('opacity','1','important');
  panel.style.setProperty('pointer-events','auto','important');
  panel.style.setProperty('display','flex','important');
  panel.style.setProperty('z-index','2147483000','important');
+ const dialog=panel.querySelector('.scc-panel');
+ if(dialog){
+   dialog.style.setProperty('min-height','260px','important');
+   dialog.style.setProperty('max-height','92%','important');
+ }
  panel.querySelector('#scc-content').innerHTML='<p class="scc-empty" style="padding:18px">正在载入聊天日历…</p>';
  state.opened=true;
  try{render()}catch(e){console.error('[ChatCalendar] Failed to render calendar:',e);panel.querySelector('#scc-content').textContent='日历显示出错：'+e.message;}
