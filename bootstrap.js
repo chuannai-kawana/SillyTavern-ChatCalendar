@@ -1,1 +1,4 @@
-setTimeout(()=>{const d=document.createElement('div');d.textContent='日历测试：我是红色大条，看到我就说明文件被读到了';d.style.cssText='position:fixed;top:60px;left:10px;right:10px;z-index:2147483647;background:red;color:white;padding:20px;font-size:18px';document.body.append(d);},3000);
+(async()=>{
+const show=(t,c)=>{const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;top:60px;left:10px;right:10px;z-index:2147483647;color:white;padding:16px;font-size:16px;background:'+c;document.body.append(d);setTimeout(()=>d.remove(),c==='green'?4000:60000);};
+try{await import('./index.js');show('日历已加载','green');}catch(e){show('日历加载失败：'+(e&&e.message||e),'red');}
+})();
