@@ -13,7 +13,7 @@ function timestamp(x){
  else {
   // ST legacy format: YYYY-M-D@HHhMMmSSs[MMMms], interpreted as UTC by ST.
   const m=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s*@\s*(\d{1,2})h\s*(\d{1,2})m\s*(\d{1,2})s(?:\s*(\d{1,3})ms)?$/i);
-  if(m)d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[7]||0)));
+  if(m)d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6],+(m[7]||0)));
   else {
    // June 19, 2023 2:20pm (old ST)
    const english=raw.match(/^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})\s+(\d{1,2}):(\d{2})(am|pm)$/i);
