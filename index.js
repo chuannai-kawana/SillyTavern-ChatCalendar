@@ -166,8 +166,7 @@ function init(){
    const content=el.querySelector('#scc-content');
    content.innerHTML='<div style="padding:20px;line-height:1.7"><strong>聊天日历诊断模式 v1.0.4</strong><p>① 扩展 JavaScript 已执行</p><p>② 面板 DOM 已创建</p><p id="scc-diagnostic-stage">③ 正在检查日历渲染…</p><button type="button" id="scc-diagnostic-open" style="padding:10px;border:1px solid;border-radius:6px">打开正常日历</button></div>';
    content.querySelector('#scc-diagnostic-open').addEventListener('click',()=>{try{render()}catch(e){content.textContent='渲染失败：'+e.message;console.error(e)}});
-   try{render();const p=content.querySelector('#scc-diagnostic-stage');if(p)p.textContent='③ 日历渲染成功';}
-   catch(e){content.querySelector('#scc-diagnostic-stage').textContent='③ 渲染失败：'+e.message;console.error('[ChatCalendar] render failed',e);}
+   content.querySelector('#scc-diagnostic-stage').textContent='③ 等待点击“打开正常日历”，用于检查日历渲染';
  };
  window.addEventListener('hashchange',diagnosticOpen);
  try{loadCache();root();menu();installMenuClickHandler();capture();}
