@@ -61,19 +61,57 @@ function root(){let el=document.getElementById('scc-root');if(el)return el;el=do
  el.addEventListener('change',e=>{if(e.target.id==='scc-role'){state.filter=e.target.value;render()}});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.classList.contains('scc-hidden'))close()});
  return el;}
-function menu(){if(document.getElementById('scc-open'))return;const m=document.querySelector('#options .options-content')||document.getElementById('options');if(!m)return;
- const a=document.createElement('a');a.id='scc-open';a.title='打开聊天日历';a.innerHTML='<i class="fa-lg fa-regular fa-calendar-days"></i><span>聊天日历</span>';
- a.addEventListener('click',e=>{
- e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
- try{open();}catch(error){console.error('[ChatCalendar] Open failure',error);alert('聊天日历打开失败：'+error.message);}
- const o=document.getElementById('options');if(o)o.style.display='none';
-});
- const after=m.querySelector('#option_regenerate');if(after)after.insertAdjacentElement('afterend',a);else m.append(a);}
+function launchCalendar(event){
+ if(event){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();}
+ console.info('[ChatCalendar] Menu click received; opening panel');
+ // SillyTavern closes the quick-action menu on click. Open after the menu
+ // handler finishes so focus and overlays can't discard the panel.
+ window.setTimeout(()=>{
+   try{
+     const menu=document.getElementById('options');
+     if(menu)menu.style.display='none';
+     open();
+     const rootElement=document.getElementById('scc-root');
+     if(!rootElement || rootElement.classList.contains('scc-hidden'))throw Error('面板未能显示');
+     console.info('[ChatCalendar] Panel opened');
+   }catch(error){
+     console.error('[ChatCalendar] Open failed:',error);
+     window.alert('聊天日历打开失败：'+(error?.message||error));
+   }
+ },0);
+}
+function menu(){
+ const m=document.querySelector('#options .options-content')||document.getElementById('options');
+ if(!m)return;
+ let a=document.getElementById('scc-open');
+ if(!a){
+   a=document.createElement('a');a.id='scc-open';a.title='打开聊天日历';
+   a.innerHTML='<i class="fa-lg fa-regular fa-calendar-days"></i><span>聊天日历</span>';
+   const after=m.querySelector('#option_regenerate');
+   if(after)after.insertAdjacentElement('afterend',a);else m.append(a);
+ }
+}
+// Capture at document level: works even if SillyTavern rewrites or clones
+// entries in its action menu and drops per-element event listeners.
+function installMenuClickHandler(){
+ if(window.__scc_click_handler_installed)return;
+ window.__scc_click_handler_installed=true;
+ document.addEventListener('click',e=>{
+   const target=e.target instanceof Element?e.target.closest('#scc-open'):null;
+   if(target)launchCalendar(e);
+ },true);
+}
 function open(){
  const panel=root();
  // Show the dialog BEFORE any optional statistics/indexing operation.
  // An unexpected old chat format must never prevent opening the UI.
  panel.classList.remove('scc-hidden');
+ if(panel.parentNode!==document.body)document.body.appendChild(panel);
+ panel.style.setProperty('position','fixed','important');
+ panel.style.setProperty('inset','0','important');
+ panel.style.setProperty('visibility','visible','important');
+ panel.style.setProperty('opacity','1','important');
+ panel.style.setProperty('pointer-events','auto','important');
  panel.style.setProperty('display','flex','important');
  panel.style.setProperty('z-index','2147483000','important');
  panel.querySelector('#scc-content').innerHTML='<p class="scc-empty" style="padding:18px">正在载入聊天日历…</p>';
@@ -97,7 +135,7 @@ function render(){const el=document.getElementById('scc-root');if(!el||el.classL
  const chats=rows.length?rows.map(r=>'<button class="scc-chat" data-scc-action="open" data-key="'+escapeHTML(r.session.key)+'" data-index="'+r.index+'"><div><strong>'+escapeHTML(r.session.role)+'</strong><small>'+escapeHTML(r.session.file)+' · '+r.floors+' 楼 · '+r.messages+' 条 · '+clock(r.first)+'–'+clock(r.last)+'</small></div><span>›</span></button>').join(''):'<p class="scc-empty">没有已索引的聊天记录。</p>';
  el.querySelector('#scc-content').innerHTML='<div class="scc-toolbar"><div class="scc-month"><button data-scc-action="prev">‹</button><strong>'+y+' 年 '+(m+1)+' 月</strong><button data-scc-action="next">›</button></div><button class="scc-link" data-scc-action="today">今天</button></div><div class="scc-filter"><label for="scc-role">角色筛选</label><select id="scc-role">'+options+'</select></div><div class="scc-week">'+['日','一','二','三','四','五','六'].map(w=>'<span>'+w+'</span>').join('')+'</div><div class="scc-calendar">'+dates+'</div><div class="scc-legend"><i></i> 有聊天的日期</div><section class="scc-details"><div class="scc-section-title"><strong>'+escapeHTML(state.day)+' · 每日小结</strong></div><div class="scc-tabs"><button data-scc-action="tab" data-tab="summary" class="'+(state.tab==='summary'?'active':'')+'">每日小结</button><button data-scc-action="tab" data-tab="chats" class="'+(state.tab==='chats'?'active':'')+'">聊天记录 ('+rows.length+')</button></div>'+(state.tab==='summary'?summary:chats)+'</section><footer class="scc-footer"><div class="scc-status" aria-live="polite">'+escapeHTML(state.progress||'首次使用请点击“扫描历史”建立全角色索引。')+'</div><div class="scc-actions"><button data-scc-action="'+(state.scanning?'cancel':'scan')+'">'+(state.scanning?'停止扫描':'↻ 扫描历史')+'</button><button class="scc-minor" data-scc-action="clear">清除索引</button></div></footer>';
  const sel=el.querySelector('#scc-role');sel.value=state.filter;}
-function init(){loadCache();root();menu();capture();const c=context(),events=c.eventTypes||c.event_types||{};
+function init(){loadCache();root();menu();installMenuClickHandler();capture();const c=context(),events=c.eventTypes||c.event_types||{};
  for(const name of ['CHAT_CHANGED','CHAT_LOADED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED','CHAT_DELETED']){if(events[name])c.eventSource.on(events[name],()=>setTimeout(capture,300));}
  new MutationObserver(()=>menu()).observe(document.body,{childList:true,subtree:true});console.log('[ChatCalendar] initialized');}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
