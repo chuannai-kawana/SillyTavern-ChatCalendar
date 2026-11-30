@@ -27,8 +27,8 @@ function timestamp(x){
  return d&&Number.isFinite(d.getTime())&&d.getFullYear()>=2000?d:null;
 }
 function estimate(text){let asian=0,other=0;for(const c of String(text||'')){if(/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(c))asian++;else other++;}return Math.ceil(asian*1.5+other/4)}
-function loadCache(){try{const c=JSON.parse(localStorage.getItem(PREFIX+':cache')||'{}');if(c.version===2&&c.sessions)state.sessions=c.sessions;}catch(e){console.warn('[ChatCalendar] Cache invalid',e)}}
-function persist(){try{localStorage.setItem(PREFIX+':cache',JSON.stringify({version:2,sessions:state.sessions}));}catch(e){state.progress='浏览器缓存空间不足';console.warn(e)}}
+function loadCache(){try{const c=JSON.parse(localStorage.getItem(PREFIX+':cache')||'{}');if(c.version===3&&c.sessions)state.sessions=c.sessions;}catch(e){console.warn('[ChatCalendar] Cache invalid',e)}}
+function persist(){try{localStorage.setItem(PREFIX+':cache',JSON.stringify({version:3,sessions:state.sessions}));}catch(e){state.progress='浏览器缓存空间不足';console.warn(e)}}
 function sessionKey(type,owner,file){return [type,encodeURIComponent(String(owner)),encodeURIComponent(String(file))].join(':')}
 function aggregate(messages,descriptor){
  const days={};const offset=messages[0]&&!Object.prototype.hasOwnProperty.call(messages[0],'mes')?1:0;
