@@ -8,20 +8,20 @@ function timestamp(x){
  if(x instanceof Date)return Number.isFinite(x.getTime())?x:null;
  const raw=String(x).trim();
  let d;
- if(/^\\d{10,13}$/.test(raw)){const n=Number(raw);d=new Date(raw.length===10?n*1000:n);}
+ if(/^\d{10,13}$/.test(raw)){const n=Number(raw);d=new Date(raw.length===10?n*1000:n);}
  else if(typeof x==='number'){d=new Date(x);}
  else {
   // ST legacy format: YYYY-M-D@HHhMMmSSs[MMMms], interpreted as UTC by ST.
-  const m=raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})\\s*@\\s*(\\d{1,2})h\\s*(\\d{1,2})m\\s*(\\d{1,2})s(?:\\s*(\\d{1,3})ms)?$/i);
+  const m=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})\s*@\s*(\d{1,2})h\s*(\d{1,2})m\s*(\d{1,2})s(?:\s*(\d{1,3})ms)?$/i);
   if(m)d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[7]||0)));
   else {
    // June 19, 2023 2:20pm (old ST)
-   const english=raw.match(/^([A-Za-z]+)\\s+(\\d{1,2}),\\s*(\\d{4})\\s+(\\d{1,2}):(\\d{2})(am|pm)$/i);
+   const english=raw.match(/^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})\s+(\d{1,2}):(\d{2})(am|pm)$/i);
    if(english){
     const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
     const mo=months.indexOf(english[1].toLowerCase().slice(0,3)),hour=(+english[4]%12)+(english[6].toLowerCase()==='pm'?12:0);
     if(mo>=0)d=new Date(+english[3],mo,+english[2],hour,+english[5],0);
-   }else if(/^\\d{4}-\\d{1,2}-\\d{1,2}(?:[T ]|$)/.test(raw))d=new Date(raw);
+   }else if(/^\d{4}-\d{1,2}-\d{1,2}(?:[T ]|$)/.test(raw))d=new Date(raw);
   }
  }
  return d&&Number.isFinite(d.getTime())&&d.getFullYear()>=2000?d:null;
