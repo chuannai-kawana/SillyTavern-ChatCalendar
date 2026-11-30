@@ -84,41 +84,21 @@ function launchCalendar(event){
  },0);
 }
 function menu(){
- const m=document.querySelector('#options .options-content')||document.getElementById('options');
- if(!m)return;
- let a=document.getElementById('scc-open');
- if(!a){
-   a=document.createElement('a');a.id='scc-open';a.title='打开聊天日历';
-   a.innerHTML='<i class="fa-lg fa-regular fa-calendar-days"></i><span>聊天日历</span>';
-   a.setAttribute('role','button');a.setAttribute('tabindex','0');
-   a.addEventListener('click',launchCalendar);
-   a.addEventListener('touchend',launchCalendar,{passive:false});
-   const after=m.querySelector('#option_regenerate');
-   if(after)after.insertAdjacentElement('afterend',a);else m.append(a);
- }
+ // Place the button in the RIGHT magic-wand extensions popup (Attach a File).
+ // This is the official extensionsMenu structure, not the left quick actions.
+ const host=document.getElementById('extensionsMenu');
+ if(!host)return;
+ document.getElementById('scc-open')?.remove();
+ let holder=document.getElementById('scc-wand-container');
+ if(!holder){holder=document.createElement('div');holder.id='scc-wand-container';holder.className='extension_container';const attach=document.getElementById('attach_file_wand_container');if(attach)attach.insertAdjacentElement('afterend',holder);else host.append(holder);}
+ if(holder.querySelector('#scc-extension-open'))return;
+ const item=document.createElement('div');item.id='scc-extension-open';item.className='list-group-item flex-container flexGap5 interactable';item.tabIndex=0;item.setAttribute('role','button');
+ item.innerHTML='<div class="fa-fw fa-regular fa-calendar-days extensionsMenuExtensionButton"></div><span>聊天日历</span>';
+ item.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open();});
+ item.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+ holder.appendChild(item);
 }
-// Capture at document level: works even if SillyTavern rewrites or clones
-// entries in its action menu and drops per-element event listeners.
-function installMenuClickHandler(){
- if(window.__scc_click_handler_installed)return;
- window.__scc_click_handler_installed=true;
- // Diagnostic and alternative access when mobile plugin menus swallow clicks.
- window.sakuChatCalendarOpen=()=>open();
- window.sakuChatCalendarDiagnostics=()=>({
-   menu:!!document.getElementById('scc-open'),
-   root:!!document.getElementById('scc-root'),
-   visible:!document.getElementById('scc-root')?.classList.contains('scc-hidden'),
-   version:'1.0.3'
- });
- document.addEventListener('click',e=>{
-   const target=e.target instanceof Element?e.target.closest('#scc-open'):null;
-   if(target)launchCalendar(e);
- },true);
- document.addEventListener('pointerup',e=>{
-   const target=e.target instanceof Element?e.target.closest('#scc-open'):null;
-   if(target)launchCalendar(e);
- },true);
-}
+function installMenuClickHandler(){window.sakuChatCalendarOpen=()=>open();}
 function open(){
  const panel=root();
  // Show the dialog BEFORE any optional statistics/indexing operation.
