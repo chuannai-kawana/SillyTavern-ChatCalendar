@@ -134,26 +134,19 @@ function render(){const el=document.getElementById('scc-root');if(!el||el.classL
  el.querySelector('#scc-content').innerHTML='<div class="scc-toolbar"><div class="scc-month"><button data-scc-action="prev">‹</button><strong>'+y+' 年 '+(m+1)+' 月</strong><button data-scc-action="next">›</button></div><button class="scc-link" data-scc-action="today">今天</button></div><div class="scc-filter"><label for="scc-role">角色筛选</label><select id="scc-role">'+options+'</select></div><div class="scc-week">'+['日','一','二','三','四','五','六'].map(w=>'<span>'+w+'</span>').join('')+'</div><div class="scc-calendar">'+dates+'</div><div class="scc-legend"><i></i> 有聊天的日期</div><section class="scc-details"><div class="scc-section-title"><strong>'+escapeHTML(state.day)+' · 每日小结</strong></div><div class="scc-tabs"><button data-scc-action="tab" data-tab="summary" class="'+(state.tab==='summary'?'active':'')+'">每日小结</button><button data-scc-action="tab" data-tab="chats" class="'+(state.tab==='chats'?'active':'')+'">聊天记录 ('+rows.length+')</button></div>'+(state.tab==='summary'?summary:chats)+'</section><footer class="scc-footer"><div class="scc-status" aria-live="polite">'+escapeHTML(state.progress||'首次使用请点击“扫描历史”建立全角色索引。')+'</div><div class="scc-actions"><button data-scc-action="'+(state.scanning?'cancel':'scan')+'">'+(state.scanning?'停止扫描':'↻ 扫描历史')+'</button><button class="scc-minor" data-scc-action="clear">清除索引</button></div></footer>';
  const sel=el.querySelector('#scc-role');sel.value=state.filter;}
 function init(){
- // A stand-alone, URL-triggered diagnostic path (no menu click needed).
- // To test, add #chat-calendar-debug to the SillyTavern address and reload.
- const diagnostic=()=>location.hash==='#chat-calendar-debug';
- const diagnosticOpen=()=>{
-   if(!diagnostic())return;
-   const el=root();
-   el.classList.remove('scc-hidden');
-   el.style.setProperty('display','flex','important');
-   el.style.setProperty('z-index','2147483000','important');
-   const content=el.querySelector('#scc-content');
-   content.innerHTML='<div style="padding:20px;line-height:1.7"><strong>聊天日历诊断模式 v1.0.4</strong><p>① 扩展 JavaScript 已执行</p><p>② 面板 DOM 已创建</p><p id="scc-diagnostic-stage">③ 正在检查日历渲染…</p><button type="button" id="scc-diagnostic-open" style="padding:10px;border:1px solid;border-radius:6px">打开正常日历</button></div>';
-   content.querySelector('#scc-diagnostic-open').addEventListener('click',()=>{try{render()}catch(e){content.textContent='渲染失败：'+e.message;console.error(e)}});
-   content.querySelector('#scc-diagnostic-stage').textContent='③ 等待点击“打开正常日历”，用于检查日历渲染';
- };
- window.addEventListener('hashchange',diagnosticOpen);
- try{loadCache();root();menu();installMenuClickHandler();capture();}
- catch(e){console.error('[ChatCalendar] initialization issue',e);}
- if(diagnostic())setTimeout(diagnosticOpen,100);
- let c,events;try{c=context();events=c.eventTypes||c.event_types||{}}catch(e){console.warn('[ChatCalendar] context unavailable',e);return;}
-
- for(const name of ['CHAT_CHANGED','CHAT_LOADED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED','CHAT_DELETED']){if(events[name])c.eventSource.on(events[name],()=>setTimeout(capture,300));}
- new MutationObserver(()=>menu()).observe(document.body,{childList:true,subtree:true});console.log('[ChatCalendar] initialized');}
+ try{
+   loadCache();root();menu();installMenuClickHandler();
+   const c=context(),events=c.eventTypes||c.event_types||{};
+   for(const name of ['CHAT_CHANGED','CHAT_LOADED','MESSAGE_RECEIVED','MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED','CHAT_DELETED']){
+     if(events[name])c.eventSource.on(events[name],()=>setTimeout(()=>{try{capture()}catch(error){console.warn('[ChatCalendar] capture error',error)}},300));
+   }
+   try{capture()}catch(error){console.warn('[ChatCalendar] Initial capture skipped',error)}
+   new MutationObserver(()=>menu()).observe(document.body,{childList:true,subtree:true});
+   console.info('[ChatCalendar] ready; extension-wand entry registered');
+ }catch(error){
+   console.error('[ChatCalendar] Initialization failed',error);
+   // The menu can load later; retry registering the launcher independently.
+   new MutationObserver(()=>menu()).observe(document.body,{childList:true,subtree:true});
+ }
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
